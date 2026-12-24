@@ -118,12 +118,31 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["title", "imageUrl", "createdAt"]
+    },
+    "HomeCard": {
+      "title": "Home Page Card",
+      "description": "Custom shortcut cards displayed on the homepage shortcuts grid",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 80 },
+        "url": { "type": "string", "format": "uri", "maxLength": 1000, "pattern": "^https?://.+" },
+        "icon": { "type": "string", "maxLength": 50 },
+        "color": { "type": "string", "maxLength": 50 },
+        "authorUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "url", "icon", "color", "authorUid", "createdAt"]
     }
   },
   "firestore": {
     "/hero_slides/{slideId}": {
       "schema": "HeroSlide",
       "description": "Custom hero slides shown on upper carousel."
+    },
+    "/home_cards/{cardId}": {
+      "schema": "HomeCard",
+      "description": "Custom shortcut cards displayed on the homepage."
     },
     "/important_documents/{docId}": {
       "schema": "ImportantDocument",

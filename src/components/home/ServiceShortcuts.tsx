@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { Search, Calculator, MapPin, Landmark, Banknote, UserCheck, Download, Pin, LogIn, PiggyBank, Percent, FileText, X, Link, MessageCircle, Building2, Sun, Moon } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../../lib/utils';
-import { collection, getDocs, query, orderBy } from 'firebase/firestore';
+import { collection, getDocs, query, orderBy, limit } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
+import { getHomeCardIcon, getHomeCardColorClass, isValidHttpUrl } from '../../lib/homeCardConfig';
 
 const SHORTCUTS = [
   { name: 'Track Consignment', icon: Search, url: 'https://www.indiapost.gov.in/', color: 'text-ip-red' },
@@ -13,7 +14,7 @@ const SHORTCUTS = [
   { name: 'Interest Rates', icon: Percent, url: 'https://interest-rates-nine.vercel.app/', color: 'text-teal-600' },
   { name: 'Internet Banking', icon: Landmark, url: 'https://ebanking.indiapost.gov.in/corp/AuthenticationController?FORMSGROUP_ID__=AuthenticationFG&__START_TRAN_FLAG__=Y&__FG_BUTTONS__=LOAD&ACTION.LOAD=Y&AuthenticationFG.LOGIN_FLAG=1&BANK_ID=DOP', color: 'text-amber-600' },
   { name: 'IPPB', icon: Banknote, url: 'https://ippbonline.bank.in/en/web/ippb', color: 'text-indigo-600' },
-  { name: 'Aadhaar Services', icon: UserCheck, url: 'https://uidai.gov.in/en/my-aadhaar/get-aadhaar.html', color: 'text-emerald-600' },
+  { name: 'Aadhaar Services', icon: UserCheck, url: 'https://uidai.gov.in/en', color: 'text-emerald-600' },
   { name: 'Digipin', icon: Pin, url: 'https://dac.indiapost.gov.in/mydigipin/home', color: 'text-orange-600' },
   { name: 'Customer Login', icon: LogIn, url: 'https://app.indiapost.gov.in/customer-selfservice/login', color: 'text-slate-600' },
   { name: 'Schedule Fees', icon: FileText, action: 'show-fees', color: 'text-[#8B0000]' },
@@ -27,6 +28,24 @@ export default function ServiceShortcuts() {
   const [formSearchQuery, setFormSearchQuery] = useState('');
   const [formTypeFilter, setFormTypeFilter] = useState('All');
   const [isDarkTheme, setIsDarkTheme] = useState(true);
+  const [customCards, setCustomCards] = useState<Array<{ id: string; title: string; url: string; icon: string; color: string }>>([]);
+
+  useEffect(() => {
+    const fetchCustomCards = async () => {
+      try {
+        const q = query(collection(db, 'home_cards'), orderBy('createdAt', 'asc'), limit(100));
+        const snap = await getDocs(q);
+        setCustomCards(
+          snap.docs
+            .map((d) => ({ id: d.id, ...(d.data() as { title: string; url: string; icon: string; color: string }) }))
+            .filter((card) => isValidHttpUrl(card.url))
+        );
+      } catch (err) {
+        console.error("Error fetching home cards:", err);
+      }
+    };
+    fetchCustomCards();
+  }, []);
 
   useEffect(() => {
     if (showForms && forms.length === 0) {
@@ -76,6 +95,30 @@ export default function ServiceShortcuts() {
               </span>
             </motion.a>
           ))}
+          {customCards.map((card, i) => {
+            const CardIcon = getHomeCardIcon(card.icon);
+            const iconColorClass = getHomeCardColorClass(card.color);
+            return (
+              <motion.a
+                key={card.id}
+                href={card.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                initial={{ scale: 0.9, opacity: 0 }}
+                whileInView={{ scale: 1, opacity: 1 }}
+                viewport={{ once: true }}
+                transition={{ delay: Math.min((SHORTCUTS.length + i) * 0.05, 0.5) }}
+                className="flex flex-col items-center text-center gap-3 group cursor-pointer"
+              >
+                <div className="w-14 h-14 md:w-16 md:h-16 bg-white rounded-2xl shadow-sm border border-gray-100 flex items-center justify-center group-hover:shadow-md group-hover:border-red-100 transition-all group-hover:-translate-y-1">
+                  <CardIcon className={cn("w-6 h-6 md:w-8 md:h-8", iconColorClass)} />
+                </div>
+                <span className="text-[10px] md:text-xs font-bold text-gray-700 leading-tight group-hover:text-[#D8232A]">
+                  {card.title}
+                </span>
+              </motion.a>
+            );
+          })}
         </div>
       </div>
 
